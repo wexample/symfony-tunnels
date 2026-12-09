@@ -1,6 +1,6 @@
 # symfony_tunnels
 
-Version: 11.0.18
+Version: 11.0.19
 
 A tunnels service for Symfony
 
