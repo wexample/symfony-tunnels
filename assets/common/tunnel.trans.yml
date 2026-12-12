@@ -15,8 +15,8 @@ bn:
 
 de:
   button:
-    previous: Zurück
-    next: Weiter
+    previous: Vorherige
+    next: Nächste
 
 es:
   button:
@@ -46,7 +46,7 @@ he:
 hi:
   button:
     previous: पिछला
-    next: अगला
+    next: आगला
 
 id:
   button:
@@ -85,8 +85,8 @@ pt_BR:
 
 ru:
   button:
-    previous: Назад
-    next: Далее
+    previous: Предыдущий
+    next: Следующий
 
 th:
   button:
@@ -106,9 +106,9 @@ ur:
 vi:
   button:
     previous: Trước
-    next: 'Tiếp theo'
+    next: Sau
 
 zh:
   button:
-    previous: 上一个
-    next: 下一个
+    previous: 上一步
+    next: 下一步
