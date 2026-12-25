@@ -147,9 +147,13 @@ abstract class AbstractTunnelStep
     {
         if ($cursor->previous && ! $cursor->previous->isComplete()) {
             // The direct parent is incomplete on purpose: it asked this very
-            // step to be the one completing it.
+            // step to be the one completing it. That says nothing of the
+            // parent's own ancestors, which a visitor arriving here on a new
+            // session has not walked.
             if ($cursor->previous->step->completeStrategy() === TunnelStepCompleteStrategy::ON_NEXT_INIT) {
-                return null;
+                return $this->needsRedirectDefaultStrategy() === TunnelStepRedirectStrategy::ANY_PREVIOUS_INCOMPLETE
+                    ? $cursor->previous->getFirstIncompletePreviousCursor()
+                    : null;
             }
 
             return $cursor->previous;

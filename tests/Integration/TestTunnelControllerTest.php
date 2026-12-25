@@ -54,6 +54,15 @@ class TestTunnelControllerTest extends WebTestCase
         $this->assertResponseRedirects(self::BASE_PATH . '/step-one');
     }
 
+    public function testDirectAccessToTheChildOfAStepCompletingOnTheNextOneSendsBackToo(): void
+    {
+        // Step two is done once step three is shown, which says nothing of
+        // step one: it was never walked.
+        $this->client->request('GET', self::BASE_PATH . '/step-three');
+
+        $this->assertResponseRedirects(self::BASE_PATH . '/step-one');
+    }
+
     public function testWalkingForwardThenBack(): void
     {
         $this->assertStep('step-one');
