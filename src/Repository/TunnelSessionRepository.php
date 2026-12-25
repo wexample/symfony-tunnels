@@ -28,6 +28,12 @@ class TunnelSessionRepository extends AbstractRepository
     ): TunnelSession {
         $session = new TunnelSession();
 
+        // Cut to what the column holds: a longer User-Agent — an in-app
+        // browser's — would have the database refuse the whole session.
+        if ($browserData !== null) {
+            $browserData = mb_substr($browserData, 0, TunnelSession::BROWSER_DATA_LENGTH);
+        }
+
         $session
             ->setTunnel($tunnel)
             ->setIpV4($ipV4)

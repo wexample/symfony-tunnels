@@ -6,6 +6,7 @@ use DateTime;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Wexample\SymfonyTunnels\Class\TunnelCursor;
+use Wexample\SymfonyTunnels\Entity\TunnelSession;
 use Wexample\SymfonyTunnels\Enum\TunnelSessionStatus;
 use Wexample\SymfonyTunnels\Repository\TunnelSessionRepository;
 use Wexample\SymfonyTunnels\Service\TunnelSessionService;
@@ -51,6 +52,21 @@ class TunnelSessionServiceTest extends KernelTestCase
                 browserSessionId: (string) $session->getId()
             )->getId()
         );
+    }
+
+    public function testAUserAgentLongerThanItsColumnIsCutToFit(): void
+    {
+        // In-app browsers send several hundred characters: a database holding
+        // the column to its length refuses the row, and the session with it.
+        $userAgent = str_repeat('Mozilla/5.0 (Linux; Android 16) ', 20);
+        $length = self::getContainer()->get('doctrine')->getManager()
+            ->getClassMetadata(TunnelSession::class)
+            ->getFieldMapping('browserData')
+            ->length;
+
+        $session = $this->sessionService->findOrCreateSession(self::TUNNEL_NAME, browserData: $userAgent);
+
+        $this->assertSame(mb_substr($userAgent, 0, $length), $session->getBrowserData());
     }
 
     public function testAnExpiredSessionIsReplacedByANewOne(): void

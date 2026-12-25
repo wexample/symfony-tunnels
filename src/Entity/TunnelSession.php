@@ -35,6 +35,11 @@ class TunnelSession extends AbstractEntity
      */
     public const string DEFAULT_EXPIRATION = '1 day';
 
+    /**
+     * What is kept of the browser's User-Agent: some send far more.
+     */
+    public const int BROWSER_DATA_LENGTH = 255;
+
     #[ORM\Column(length: 60)]
     private ?string $tunnel = null;
 
@@ -64,7 +69,7 @@ class TunnelSession extends AbstractEntity
     #[ORM\Column(length: 45, nullable: true)]
     private ?string $ipV4 = null;
 
-    #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
+    #[ORM\Column(type: Types::STRING, length: self::BROWSER_DATA_LENGTH, nullable: true)]
     private ?string $browserData = null;
 
     /**
