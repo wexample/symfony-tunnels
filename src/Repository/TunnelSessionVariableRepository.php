@@ -6,6 +6,7 @@ use Wexample\SymfonyHelpers\Repository\AbstractRepository;
 use Wexample\SymfonyTunnels\Entity\Traits\Manipulator\TunnelSessionVariableEntityManipulatorTrait;
 use Wexample\SymfonyTunnels\Entity\TunnelSession;
 use Wexample\SymfonyTunnels\Entity\TunnelSessionVariable;
+use Wexample\SymfonyTunnels\Enum\TunnelSessionStatus;
 
 /**
  * @method TunnelSessionVariable|null find($id, $lockMode = null, $lockVersion = null)
@@ -68,5 +69,27 @@ class TunnelSessionVariableRepository extends AbstractRepository
             'tunnelSession' => $tunnelSession,
             'cursorHash' => $cursorHash,
         ]);
+    }
+
+    /**
+     * The variables of this name whose session has this status, each read
+     * with its session: completed sessions keep their variables, and a name
+     * alone would bring those of every one of them.
+     *
+     * @return TunnelSessionVariable[]
+     */
+    public function findByNameForSessionStatus(
+        string $name,
+        TunnelSessionStatus $status,
+    ): array {
+        return $this->createQueryBuilder('variable')
+            ->addSelect('session')
+            ->innerJoin('variable.tunnelSession', 'session')
+            ->where('variable.name = :name')
+            ->andWhere('session.status = :status')
+            ->setParameter('name', $name)
+            ->setParameter('status', $status)
+            ->getQuery()
+            ->getResult();
     }
 }

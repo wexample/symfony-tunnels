@@ -69,12 +69,15 @@ class TunnelResumeService
         mixed $value,
     ): array {
         // Values are JSON, which not every database compares the same way:
-        // the name narrows the query, the value is compared here.
+        // the name and the session's status narrow the query, the value is
+        // compared here.
         return array_values(
             array_filter(
-                $this->tunnelSessionVariableRepository->findBy(['name' => $name]),
+                $this->tunnelSessionVariableRepository->findByNameForSessionStatus(
+                    $name,
+                    TunnelSessionStatus::PENDING_ASYNC_ACTION
+                ),
                 static fn (TunnelSessionVariable $variable): bool => $variable->getValue() === $value
-                    && $variable->getTunnelSession()->hasStatus(TunnelSessionStatus::PENDING_ASYNC_ACTION)
             )
         );
     }
