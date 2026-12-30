@@ -3,7 +3,7 @@
   "description": "A tunnels service for Symfony",
   "type": "library",
   "license": "MIT",
-  "version": "12.0.1",
+  "version": "12.0.2",
   "autoload": {
     "psr-4": {
       "Wexample\\SymfonyTunnels\\": "src/"
