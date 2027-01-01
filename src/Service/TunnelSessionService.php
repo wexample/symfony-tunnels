@@ -2,6 +2,7 @@
 
 namespace Wexample\SymfonyTunnels\Service;
 
+use DateTime;
 use Wexample\SymfonyTunnels\Class\TunnelCursor;
 use Wexample\SymfonyTunnels\Entity\TunnelSession;
 use Wexample\SymfonyTunnels\Interface\TunnelSessionStorageInterface;
@@ -18,6 +19,12 @@ class TunnelSessionService implements TunnelSessionStorageInterface
      * The key the resume hash travels under, in the query string.
      */
     public const string QUERY_STRING_SESSION_HASH = 'tunnel';
+
+    /**
+     * How many sessions the purge holds at once: crawlers walking into a public
+     * tunnel leave hundreds of thousands of them, more than a worker's memory.
+     */
+    public const int PURGE_BATCH = 500;
 
     public function __construct(
         private readonly TunnelSessionRepository $tunnelSessionRepository,
@@ -81,23 +88,28 @@ class TunnelSessionService implements TunnelSessionStorageInterface
 
     /**
      * Drop the sessions of this tunnel nobody came back to, letting every step
-     * clean up what it had created for them.
+     * clean up what it had created for them: a batch at a time, dropped before
+     * the next is read.
      *
      * @return int the number of sessions dropped
      */
     public function purgeExpiredSessions(AbstractTunnelManagerService $manager): int
     {
-        $expired = $this->tunnelSessionRepository->findExpired($manager::getName());
+        $now = new DateTime();
+        $count = 0;
 
-        foreach ($expired as $session) {
-            foreach ($manager->getSteps() as $step) {
-                $step->onSessionDestroy($session);
+        while ([] !== $expired = $this->tunnelSessionRepository->findExpired($manager::getName(), $now, self::PURGE_BATCH)) {
+            foreach ($expired as $session) {
+                foreach ($manager->getSteps() as $step) {
+                    $step->onSessionDestroy($session);
+                }
             }
+
+            $this->tunnelSessionRepository->dropAll($expired);
+            $count += count($expired);
         }
 
-        $this->tunnelSessionRepository->removeAll($expired);
-
-        return count($expired);
+        return $count;
     }
 
     public function saveSession(TunnelSession $session): void

@@ -247,6 +247,28 @@ class TunnelSessionServiceTest extends KernelTestCase
         $this->assertNull($this->sessionRepository->find($expired->getId()));
     }
 
+    public function testThePurgeGoesThroughMoreSessionsThanItHoldsAtOnce(): void
+    {
+        $manager = $this->createManager();
+        $manager->createEntrypoint();
+        $entityManager = self::getContainer()->get('doctrine')->getManager();
+
+        for ($index = 0; $index <= TunnelSessionService::PURGE_BATCH; ++$index) {
+            $session = $this->sessionRepository->createNewTunnelSession(self::TUNNEL_NAME);
+            $session->setDateExpiration(new DateTime('-1 minute'));
+            $entityManager->persist($session);
+        }
+
+        $entityManager->flush();
+        // One holding a variable: it goes with its session.
+        $manager->setSession($session);
+        $manager->setVariableValue('where', 'global');
+
+        $this->assertSame(TunnelSessionService::PURGE_BATCH + 1, $this->sessionService->purgeExpiredSessions($manager));
+        $this->assertSame([], $this->sessionRepository->findExpired(self::TUNNEL_NAME));
+        $this->assertSame(0, (int) $entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM tunnel_session_variable'));
+    }
+
     public function testVariablesSurviveInTheirOwnScope(): void
     {
         $manager = $this->createManager();
