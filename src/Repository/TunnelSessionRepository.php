@@ -4,6 +4,10 @@ namespace Wexample\SymfonyTunnels\Repository;
 
 use DateTime;
 use DateTimeInterface;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Types\Type;
+use Symfony\Bridge\Doctrine\Types\UuidType;
 use Wexample\SymfonyHelpers\Repository\AbstractRepository;
 use Wexample\SymfonyTunnels\Entity\Traits\Manipulator\TunnelSessionEntityManipulatorTrait;
 use Wexample\SymfonyTunnels\Entity\TunnelSession;
@@ -94,11 +98,23 @@ class TunnelSessionRepository extends AbstractRepository
     {
         $entityManager = $this->getEntityManager();
 
-        $entityManager->wrapInTransaction(static function () use ($entityManager, $sessions): void {
-            $entityManager->createQuery(sprintf('DELETE FROM %s variable WHERE variable.tunnelSession IN (:sessions)', TunnelSessionVariable::class))
-                ->execute(['sessions' => $sessions]);
-            $entityManager->createQuery(sprintf('DELETE FROM %s session WHERE session IN (:sessions)', TunnelSession::class))
-                ->execute(['sessions' => $sessions]);
+        // Ids as the database stores them, binary on some platforms and text on
+        // others: given the entities, the queries would match nothing on the former.
+        $type = Type::getType(UuidType::NAME);
+        $platform = $entityManager->getConnection()->getDatabasePlatform();
+        $ids = array_map(static fn (TunnelSession $session) => $type->convertToDatabaseValue($session->getId(), $platform), $sessions);
+        $idsType = match ($type->getBindingType()) {
+            ParameterType::BINARY, ParameterType::LARGE_OBJECT => ArrayParameterType::BINARY,
+            default => ArrayParameterType::STRING,
+        };
+
+        $entityManager->wrapInTransaction(static function () use ($entityManager, $ids, $idsType): void {
+            $entityManager->createQuery(sprintf('DELETE FROM %s variable WHERE variable.tunnelSession IN (:ids)', TunnelSessionVariable::class))
+                ->setParameter('ids', $ids, $idsType)
+                ->execute();
+            $entityManager->createQuery(sprintf('DELETE FROM %s session WHERE session.id IN (:ids)', TunnelSession::class))
+                ->setParameter('ids', $ids, $idsType)
+                ->execute();
         });
 
         foreach ($sessions as $session) {
